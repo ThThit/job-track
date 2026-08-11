@@ -1,7 +1,7 @@
 "use client";
 
 import { CreateJobColumnState, createJobColumn } from "@/app/actions/job-applications";
-import { useState, useActionState, useEffect } from "react";
+import { useState, useActionState, useEffect, startTransition, useTransition } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Label } from "./ui/label";
 import { Input } from "./ui/input";
@@ -28,13 +28,16 @@ export default function CreateJobColumnDialog({
 }: CreateJobColumnDialogProps) {
     const [state, formAction, isPending] = useActionState(createJobColumn, { success: false });
     const [selectedColor, setSelectedColor] = useState(COLOR_OPTIONS[0].value);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const isOpen = open ?? internalOpen;
+    const setIsOpen = onOpenChange ?? setInternalOpen;
 
     useEffect(() => {
         if (state.success) onOpenChange(false);
     }, [state.success]);
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogContent className="max-w-sm p-5">
                 <DialogHeader>
                     <DialogTitle>Create Column</DialogTitle>

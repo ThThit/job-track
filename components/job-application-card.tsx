@@ -35,7 +35,6 @@ export default function JobApplicationCard({
         }
     }
 
-    // handle update
 
     return (
         <>

@@ -17,6 +17,7 @@ export interface JobApplication{
 export interface Column{
     _id: string;
     name: string;
+    color: string;
     order: number;
     jobApplications: JobApplication[];
 }

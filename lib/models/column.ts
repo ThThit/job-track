@@ -3,6 +3,7 @@ import mongoose, { Schema, Document, SchemaType } from "mongoose";
 
 export interface IColumn extends Document {
     name: string;
+    color: string;
     boardId: mongoose.Types.ObjectId;
     order: number;
     jobApplications: mongoose.Types.ObjectId[];
@@ -15,7 +16,11 @@ const BoardSchema = new Schema<IColumn>(
     name: {
         type: String,
         required: true,
-    }, 
+    },
+    color: {
+        type: String,
+        default: "bg-cyan-500",
+    },
     boardId: {
         type: Schema.Types.ObjectId,
         ref: "Board",
