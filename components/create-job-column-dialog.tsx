@@ -8,10 +8,12 @@ import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 
 const COLOR_OPTIONS = [
+    { label: "Slate", value: "bg-slate-500" },
+    { label: "Blue", value: "bg-blue-500" },
     { label: "Cyan", value: "bg-cyan-500" },
     { label: "Purple", value: "bg-purple-500" },
-    { label: "Green", value: "bg-green-500" },
-    { label: "Yellow", value: "bg-yellow-500" },
+    { label: "Amber", value: "bg-amber-600" },
+    { label: "Green", value: "bg-green-600" },
     { label: "Red", value: "bg-red-500" },
 ];
 

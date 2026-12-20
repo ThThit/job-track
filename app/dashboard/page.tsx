@@ -2,6 +2,7 @@ import KanbanBoard from "@/components/kanban-board";
 import { getSession } from "@/lib/auth/auth";
 import connectDB from "@/lib/db";
 import { Board } from "@/lib/models";
+import { initializeUserBoard } from "@/lib/init-user-board";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -32,7 +33,12 @@ async function DashBoardPage() {
         redirect("/sign-in");
     }
 
-    const board = await getBoard(session.user.id);
+    let board = await getBoard(session.user.id);
+
+    if (!board) {
+        await initializeUserBoard(session.user.id);
+        board = await getBoard(session.user.id);
+    }
 
     return (
         <div className="min-h-screen bg-white">

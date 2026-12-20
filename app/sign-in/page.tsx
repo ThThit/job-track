@@ -39,7 +39,7 @@ export default function SignIn() {
 
     useEffect(() => {
         if (state.success) {
-            router.push("/dashboard");
+            router.replace("/dashboard");
         }
     }, [state.success, router]);
 
