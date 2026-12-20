@@ -14,7 +14,7 @@ export default function SignOutButton() {
             onClick={async () => {
                 const result = await signOut();
                 if (result.data) {
-                    router.push("/sign-in");
+                    router.replace("/sign-in");
                 } else {
                     alert("Error signing out");
                 }
