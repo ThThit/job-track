@@ -10,30 +10,16 @@ import {
     CheckCircle2,
     Mic,
     XCircle,
-    MoreHorizontal,
-    MoreVertical,
-    Trash2,
     Plus,
-    Edit,
+    Inbox,
 } from "lucide-react";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from "./ui/card";
 import { Button } from "./ui/button";
 import CreateJobApplicationDialog from "./create-job-dialog";
 import JobApplicationCard from "./job-application-card";
-import { deleteJobColumn } from "@/app/actions/job-applications";
 import { useState } from "react";
 import CreateJobColumnDialog from "./create-job-column-dialog";
+import ColumnActionsMenu from "./column-actions-menu";
+import { cn } from "@/lib/utils";
 
 interface kanbanBoardProps {
     board: Board;
@@ -53,9 +39,7 @@ const COLUMN_CONFIG: Array<ColConfig> = [
     },
     {
         color: "bg-blue-500",
-        icon: (
-            <CheckCircle2 className="h-4 w-4" />
-        ),
+        icon: <CheckCircle2 className="h-4 w-4" />,
     },
     {
         color: "bg-amber-600",
@@ -71,6 +55,31 @@ const COLUMN_CONFIG: Array<ColConfig> = [
     },
 ];
 
+// tinted surfaces for each header color (full class names so Tailwind generates them)
+interface StatusTint {
+    surface: string; // column body background
+    ring: string; // column border
+    dashed: string; // empty-state border
+}
+
+const STATUS_TINTS: Record<string, StatusTint> = {
+    "bg-slate-500": { surface: "bg-slate-100", ring: "ring-slate-300", dashed: "border-slate-300" },
+    "bg-gray-500": { surface: "bg-gray-100", ring: "ring-gray-300", dashed: "border-gray-300" },
+    "bg-blue-500": { surface: "bg-blue-50", ring: "ring-blue-200", dashed: "border-blue-300" },
+    "bg-cyan-500": { surface: "bg-cyan-50", ring: "ring-cyan-200", dashed: "border-cyan-300" },
+    "bg-purple-500": { surface: "bg-purple-50", ring: "ring-purple-200", dashed: "border-purple-300" },
+    "bg-amber-600": { surface: "bg-amber-50", ring: "ring-amber-200", dashed: "border-amber-300" },
+    "bg-yellow-500": { surface: "bg-yellow-50", ring: "ring-yellow-200", dashed: "border-yellow-300" },
+    "bg-green-600": { surface: "bg-green-50", ring: "ring-green-200", dashed: "border-green-300" },
+    "bg-green-500": { surface: "bg-green-50", ring: "ring-green-200", dashed: "border-green-300" },
+    "bg-red-500": { surface: "bg-red-50", ring: "ring-red-200", dashed: "border-red-300" },
+};
+
+const FALLBACK_CONFIG: ColConfig = {
+    color: "bg-gray-500",
+    icon: <Calendar className="h-4 w-4" />,
+};
+
 function DroppableColumn({
     column,
     config,
@@ -82,89 +91,66 @@ function DroppableColumn({
     boardId: string;
     onEdit: () => void;
 }) {
-    async function handleDelete() {
-        try {
-            const result = await deleteJobColumn(
-                column._id,
-            );
-
-            if (result.error) {
-                console.error(
-                    "Failed to delete job column",
-                    result.error,
-                );
-            } else {
-                console.log("Success");
-            }
-        } catch (err) {
-            console.error(
-                "Failed to delete job column: ",
-                err,
-            );
-        }
-    }
+    const accentColor = column.color || config.color;
+    const tint = STATUS_TINTS[accentColor] ?? STATUS_TINTS["bg-gray-500"];
+    const jobCount = column.jobApplications.length;
 
     return (
-        <Card className="w-full md:min-w-75 md:w-75 flex shrink-0 shadow-md p-0 rounded-br-none">
-            <CardHeader
-                className={`${column.color || config.color} text-white rounded-t-lg pb-3 pt-3`}
-            >
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        {config.icon}
-                        <CardTitle className="text-white text-base font-semibold">
-                            {column.name}
-                        </CardTitle>
+        <section
+            aria-label={column.name}
+            className={cn(
+                // desktop: share the row width (min 15rem each) and fill the board's height
+                "group/column flex w-full shrink-0 flex-col overflow-hidden rounded-xl shadow-sm ring-1 md:h-full md:min-w-60 md:max-w-80 md:flex-1",
+                tint.surface,
+                tint.ring,
+            )}
+        >
+            {/* header: solid status color */}
+            <header className={cn("flex items-center gap-2 px-3 py-3 text-white", accentColor)}>
+                <span
+                    aria-hidden
+                    className="flex size-7 shrink-0 items-center justify-center rounded-md bg-white/20"
+                >
+                    {config.icon}
+                </span>
+                <h2 className="min-w-0 truncate text-sm font-semibold" title={column.name}>
+                    {column.name}
+                </h2>
+                <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold tabular-nums">
+                    {jobCount}
+                </span>
+                <ColumnActionsMenu column={column} accentColor={accentColor} onEdit={onEdit} />
+            </header>
+
+            {/* cards */}
+            <div className="flex min-h-72 flex-1 flex-col gap-2 overflow-y-auto p-2 md:min-h-0">
+                {jobCount === 0 ? (
+                    <div className={cn("flex flex-1 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-8 text-center", tint.dashed)}>
+                        <Inbox className="h-5 w-5 text-slate-400" />
+                        <p className="text-xs text-muted-foreground">No applications yet</p>
                     </div>
-                    <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger
-                            asChild
-                        >
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 text-white hover:bg-white/20"
-                            >
-                                <MoreVertical className="w-4 h-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="min-w-40">
-                            <DropdownMenuItem
-                                className="gap-2 px-3 py-2 text-blue-400 focus:bg-yellow-100 focus:text-yellow-800"
-                                onClick={onEdit}
-                            >
-                                <Edit className="h-4 w-4 shrink-0 " />
-                                Edit Column
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                className="text-destructive gap-2 px-3 py-2 focus:bg-red-100 focus:text-red-700"
-                                onClick={() =>
-                                    handleDelete()
-                                }
-                            >
-                                <Trash2 className="h-4 w-4 shrink-0" />
-                                Delete Column
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-2 pt-4 bg-gray-50 rounded-bl-lg pb-3 min-h-[400px]">
-                <CreateJobApplicationDialog
-                    columnId={column._id}
-                    boardId={boardId}
-                />
-                {column.jobApplications.map(
-                    (job) => (
+                ) : (
+                    column.jobApplications.map((job) => (
                         <JobApplicationCard
                             key={job._id}
                             job={job}
                             columns={[]}
+                            accentColor={accentColor}
                         />
-                    ),
+                    ))
                 )}
-            </CardContent>
-        </Card>
+            </div>
+
+            {/* add job */}
+            <div className="p-2 pt-1">
+                <CreateJobApplicationDialog
+                    columnId={column._id}
+                    boardId={boardId}
+                    triggerClassName={tint.dashed}
+                    accentColor={accentColor}
+                />
+            </div>
+        </section>
     );
 }
 
@@ -177,28 +163,21 @@ export default function KanbanBoard({
 
     return (
         <>
-            <div className="overflow-hidden">
-                <div className="mb-2 flex flex-col md:flex-row md:items-start gap-2 overflow-x-auto pb-2 scrollbar-hidden">
-                    {columns.map((col, key) => {
-                        const config = COLUMN_CONFIG[key] || {
-                            color: "bg-gray-500",
-                            icon: <Calendar className="h-4 w-4" />,
-                        };
-                        return (
-                            <DroppableColumn
-                                key={col._id}
-                                column={col}
-                                config={config}
-                                boardId={board._id}
-                                onEdit={() => {}}
-                            />
-                        );
-                    })}
-                </div>
+            {/* desktop: fills the remaining screen height; columns scroll internally */}
+            <div className="flex flex-col gap-4 pb-2 md:min-h-0 md:flex-1 md:flex-row md:overflow-x-auto scrollbar-hidden">
+                {columns.map((col, key) => (
+                    <DroppableColumn
+                        key={col._id}
+                        column={col}
+                        config={COLUMN_CONFIG[key] || FALLBACK_CONFIG}
+                        boardId={board._id}
+                        onEdit={() => {}}
+                    />
+                ))}
             </div>
             <Button
                 onClick={() => setCreateJobColumnOpen(true)}
-                className="fixed bottom-6 right-6 rounded-full shadow-lg px-5 py-3 gap-2"
+                className="fixed bottom-6 right-6 z-40 h-11 gap-2 rounded-full px-5 shadow-lg"
             >
                 <Plus className="h-4 w-4" />
                 Create Column

@@ -10,8 +10,9 @@ export default function SignOutButton() {
 
     return (
         <DropdownMenuItem
-            className="text-red-600 focus:text-red-600 focus:bg-red-50 cursor-pointer"
-            onClick={async () => {
+            variant="destructive"
+            className="group/item gap-2.5 rounded-lg px-2 py-1.5"
+            onSelect={async () => {
                 const result = await signOut();
                 if (result.data) {
                     router.replace("/sign-in");
@@ -20,8 +21,10 @@ export default function SignOutButton() {
                 }
             }}
         >
-            <LogOut className="h-4 w-4" />
-            Sign out
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-red-50 transition-colors group-focus/item:bg-white">
+                <LogOut />
+            </span>
+            <span className="font-medium">Sign out</span>
         </DropdownMenuItem>
     );
 }
